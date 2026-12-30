@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="StreamsScreen" extends="Group">
+  <interface>
+    <field id="streamRef" type="assocarray" onChange="loadStreams" />
+    <field id="playStream" type="assocarray" />
+    <field id="goBack" type="boolean" value="false" />
+    <function name="takeFocus" />
+  </interface>
+  <children>
+    <Label id="titleLbl" translation="[48,30]" width="1184" height="44"
+           font="font:LargeBoldSystemFont" color="0xFFFFFFFF"
+           maxLines="1" ellipsizeMode="end" wrap="false" />
+    <Label id="status" translation="[48,84]" width="1184" height="26"
+           font="font:SmallSystemFont" color="0xB9C4BCFF" />
+    <MarkupList id="streamList" translation="[48,122]" itemSize="[1184,70]"
+                itemComponentName="StreamItem" numItems="8" />
+  </children>
+  <script type="text/brightscript" uri="StreamsScreen.brs" />
+  <script type="text/brightscript" uri="pkg:/components/common/Utils.brs" />
+</component>

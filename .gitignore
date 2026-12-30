@@ -1,0 +1,12 @@
+# Build output / artifacts
+dist/
+staging/
+out/
+*.zip
+
+# Dev tooling
+node_modules/
+
+# OS junk
+.DS_Store
+Thumbs.db

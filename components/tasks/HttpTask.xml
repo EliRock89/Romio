@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="HttpTask" extends="Task">
+  <interface>
+    <field id="url" type="string" />
+    <field id="response" type="string" />
+    <field id="httpCode" type="integer" />
+    <field id="done" type="boolean" value="false" />
+    <field id="failed" type="boolean" value="false" />
+  </interface>
+  <script type="text/brightscript" uri="HttpTask.brs" />
+</component>

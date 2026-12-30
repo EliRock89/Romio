@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="DetailsScreen" extends="Group">
+  <interface>
+    <field id="metaRef" type="assocarray" onChange="loadMeta" />
+    <field id="streamsRequested" type="assocarray" />
+    <field id="goBack" type="boolean" value="false" />
+    <function name="takeFocus" />
+  </interface>
+  <children>
+    <Poster id="bg" width="1280" height="720" loadDisplayMode="scaleToFill" opacity="0.30" />
+    <Poster id="posterImg" translation="[48,110]" width="230" height="345"
+            loadDisplayMode="scaleToFit"
+            loadingBitmapUri="pkg:/images/placeholder.png"
+            failedBitmapUri="pkg:/images/placeholder.png" />
+    <Label id="titleLbl" translation="[306,104]" width="926" height="52"
+           font="font:LargeBoldSystemFont" color="0xFFFFFFFF"
+           maxLines="1" ellipsizeMode="end" wrap="false" />
+    <Label id="metaLine" translation="[306,162]" width="926" height="30"
+           font="font:MediumSystemFont" color="0xF5C542FF" />
+    <Label id="descLbl" translation="[306,206]" width="926" height="196"
+           font="font:MediumSystemFont" color="0xE8EDE9FF" wrap="true" />
+    <Label id="status" translation="[48,64]" width="1184" height="28"
+           font="font:SmallSystemFont" color="0xB9C4BCFF" />
+    <Button id="streamsBtn" translation="[306,428]" text="Find Streams" minWidth="240" height="52" visible="false" />
+    <Label id="episodesTitle" translation="[48,492]" width="600" height="28"
+           font="font:MediumBoldSystemFont" color="0xFFFFFFFF" text="Episodes" visible="false" />
+    <LabelList id="episodes" translation="[48,526]" width="1184" itemSize="[1184,44]" visible="false" />
+  </children>
+  <script type="text/brightscript" uri="DetailsScreen.brs" />
+  <script type="text/brightscript" uri="pkg:/components/common/Utils.brs" />
+</component>

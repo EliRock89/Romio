@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="PosterCard" extends="Group">
+  <interface>
+    <field id="itemContent" type="node" onChange="showContent" />
+    <field id="focusPercent" type="float" onChange="showFocus" />
+    <field id="itemHasFocus" type="boolean" onChange="showFocus" />
+  </interface>
+  <children>
+    <Rectangle id="ring" translation="[-4,-4]" width="168" height="233" color="0xF5C542FF" visible="false" />
+    <Poster id="poster" width="160" height="225" loadDisplayMode="scaleToFit"
+            loadingBitmapUri="pkg:/images/placeholder.png"
+            failedBitmapUri="pkg:/images/placeholder.png" />
+    <Label id="title" translation="[0,230]" width="160" height="22"
+           font="font:SmallSystemFont" color="0xFFFFFFFF"
+           horizAlign="left" maxLines="1" ellipsizeMode="end" wrap="false" />
+  </children>
+  <script type="text/brightscript" uri="PosterCard.brs" />
+</component>

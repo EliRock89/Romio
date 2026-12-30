@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="MainScene" extends="Scene">
+  <children>
+    <HomeScreen id="home" visible="true" />
+    <DetailsScreen id="details" visible="false" />
+    <StreamsScreen id="streams" visible="false" />
+    <PlayerScreen id="player" visible="false" />
+    <SearchScreen id="search" visible="false" />
+    <AddonsScreen id="addons" visible="false" />
+    <LoginScreen id="login" visible="false" />
+  </children>
+  <script type="text/brightscript" uri="MainScene.brs" />
+</component>

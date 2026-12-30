@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="HomeScreen" extends="Group">
+  <interface>
+    <field id="selectedMeta" type="assocarray" />
+    <field id="openSearch" type="boolean" value="false" />
+    <field id="openAddons" type="boolean" value="false" />
+    <field id="openAccount" type="boolean" value="false" />
+    <field id="refreshTick" type="integer" value="0" onChange="reload" />
+    <function name="takeFocus" />
+  </interface>
+  <children>
+    <Label id="titleLabel" translation="[48,22]" width="520" height="44"
+           font="font:LargeBoldSystemFont" color="0xFFFFFFFF" />
+    <Button id="searchBtn" translation="[600,24]" text="Search" minWidth="140" height="44" />
+    <Button id="accountBtn" translation="[756,24]" text="Sign in" minWidth="180" height="44" />
+    <Button id="addonsBtn" translation="[952,24]" text="Add-ons" minWidth="150" height="44" />
+    <Label id="status" translation="[48,76]" width="1184" height="26"
+           font="font:SmallSystemFont" color="0xB9C4BCFF" />
+    <RowList id="rows" translation="[48,108]" itemSize="[1184,286]"
+             rowItemSize="[160,254]" rowItemSpacing="[[16,0]]" itemSpacing="[0,16]"
+             showRowLabel="true" rowLabelOffset="[[0,2]]"
+             itemComponentName="PosterCard" numRows="1" />
+  </children>
+  <script type="text/brightscript" uri="HomeScreen.brs" />
+  <script type="text/brightscript" uri="pkg:/components/common/Utils.brs" />
+</component>

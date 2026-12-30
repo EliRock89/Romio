@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="SearchScreen" extends="Group">
+  <interface>
+    <field id="selectedMeta" type="assocarray" />
+    <field id="goBack" type="boolean" value="false" />
+    <function name="takeFocus" />
+  </interface>
+  <children>
+    <Label id="titleLabel" translation="[48,22]" width="600" height="40"
+           font="font:LargeBoldSystemFont" color="0xFFFFFFFF" text="Search" />
+    <Keyboard id="kb" translation="[48,70]" />
+    <Button id="searchBtn" translation="[1000,70]" text="Search" minWidth="180" height="48" />
+    <Label id="status" translation="[48,428]" width="1184" height="26"
+           font="font:SmallSystemFont" color="0xB9C4BCFF" />
+    <RowList id="results" translation="[48,458]" itemSize="[1184,262]"
+             rowItemSize="[160,254]" rowItemSpacing="[[16,0]]"
+             showRowLabel="false" itemComponentName="PosterCard" numRows="1" />
+  </children>
+  <script type="text/brightscript" uri="SearchScreen.brs" />
+  <script type="text/brightscript" uri="pkg:/components/common/Utils.brs" />
+</component>

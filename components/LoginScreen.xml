@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="LoginScreen" extends="Group">
+  <interface>
+    <field id="goBack" type="boolean" value="false" />
+    <field id="authChanged" type="boolean" value="false" />
+    <function name="takeFocus" />
+  </interface>
+  <children>
+    <Rectangle width="1280" height="720" color="0x0B0F0CFF" />
+    <Label id="titleLabel" translation="[48,22]" width="700" height="44"
+           font="font:LargeBoldSystemFont" color="0xFFFFFFFF" text="Stremio Account" />
+    <Label id="accountStatus" translation="[48,76]" width="1184" height="26"
+           font="font:SmallSystemFont" color="0xB9C4BCFF" />
+
+    <Group id="linkGroup">
+      <Label translation="[48,116]" width="900" height="34"
+             font="font:MediumBoldSystemFont" color="0xFFFFFFFF"
+             text="Link with your phone" />
+      <Rectangle translation="[48,158]" width="296" height="296" color="0xFFFFFFFF" />
+      <Poster id="qrPoster" translation="[56,166]" width="280" height="280"
+              loadDisplayMode="scaleToFit" />
+      <Label id="codeLabel" translation="[376,162]" width="856" height="52"
+             font="font:LargeBoldSystemFont" color="0xFFFFFFFF" text="Code: ...." />
+      <Label translation="[376,226]" width="856" height="118"
+             font="font:MediumSystemFont" color="0xE8EDE9FF" wrap="true"
+             text="Scan the QR code with your phone camera, or open link.stremio.com and type in the code. Sign in there with your Stremio account (Facebook sign-in works on that page too). This screen then signs in by itself - your password never touches the TV." />
+      <Label id="linkStatus" translation="[376,352]" width="856" height="30"
+             font="font:MediumSystemFont" color="0xF5C542FF" wrap="true" />
+      <Button id="newCodeBtn" translation="[376,398]" text="Get a new code"
+              minWidth="220" height="48" />
+      <Label translation="[48,486]" width="1184" height="26"
+             font="font:SmallSystemFont" color="0xB9C4BCFF"
+             text="On-screen options instead:" />
+      <Button id="emailBtn" translation="[48,520]" text="Sign in with email and password"
+              minWidth="360" height="48" />
+      <Button id="authKeyBtn" translation="[432,520]" text="Paste an auth key"
+              minWidth="240" height="48" />
+      <Label id="formError" translation="[48,584]" width="1184" height="52"
+             font="font:MediumSystemFont" color="0xFF7B72FF" wrap="true" />
+    </Group>
+
+    <Group id="accountGroup" visible="false">
+      <Label id="signedInLabel" translation="[48,130]" width="1184" height="70"
+             font="font:MediumSystemFont" color="0xE8EDE9FF" wrap="true" />
+      <Button id="logoutBtn" translation="[48,220]" text="Log out"
+              minWidth="200" height="48" />
+      <Label translation="[48,300]" width="1184" height="80"
+             font="font:SmallSystemFont" color="0xB9C4BCFF" wrap="true"
+             text="While you are signed in, the Home screen uses the add-ons and library from your Stremio account. Add-ons you added by hand are used again when you sign out." />
+    </Group>
+
+    <Group id="formGroup" visible="false">
+      <Rectangle width="1280" height="720" color="0x0B0F0CF2" />
+      <Label id="formTitle" translation="[48,22]" width="900" height="40"
+             font="font:LargeBoldSystemFont" color="0xFFFFFFFF" />
+      <Label id="formPrompt" translation="[48,66]" width="1184" height="26"
+             font="font:SmallSystemFont" color="0xB9C4BCFF" />
+      <Keyboard id="formKb" translation="[48,100]" />
+      <Button id="formConfirmBtn" translation="[1000,100]" text="Next"
+              minWidth="180" height="48" />
+      <Label id="formStatus" translation="[48,470]" width="1184" height="60"
+             font="font:MediumSystemFont" color="0xF5C542FF" wrap="true" />
+    </Group>
+
+    <Timer id="pollTimer" repeat="true" duration="3" />
+  </children>
+  <script type="text/brightscript" uri="LoginScreen.brs" />
+  <script type="text/brightscript" uri="pkg:/components/common/Utils.brs" />
+</component>

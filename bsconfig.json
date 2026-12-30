@@ -1,0 +1,6 @@
+{
+    "rootDir": "./",
+    "outDir": "./staging",
+    "retainStagingFolder": true,
+    "sourceMap": false
+}
