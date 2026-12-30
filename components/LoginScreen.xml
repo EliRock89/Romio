@@ -63,6 +63,7 @@
     </Group>
 
     <Timer id="pollTimer" repeat="true" duration="3" />
+    <Timer id="navTimer" repeat="false" duration="0.2" />
   </children>
   <script type="text/brightscript" uri="LoginScreen.brs" />
   <script type="text/brightscript" uri="pkg:/components/common/Utils.brs" />

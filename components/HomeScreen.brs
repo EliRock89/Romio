@@ -71,10 +71,12 @@ end sub
 sub queueAddonFetches()
     for i = 0 to m.addons.Count() - 1
         addon = m.addons[i]
-        if addon.manifest = invalid then
-            m.fetchQueue.Push({ kind: "manifest", addonIndex: i, url: addon.manifestUrl })
-        else
-            queueCatalogs(i)
+        if type(addon) = "roAssociativeArray" then
+            if addon.manifest = invalid then
+                m.fetchQueue.Push({ kind: "manifest", addonIndex: i, url: Text_OrEmpty(addon.manifestUrl) })
+            else
+                queueCatalogs(i)
+            end if
         end if
     end for
 end sub
@@ -142,9 +144,13 @@ sub handleAccount(task as object)
     mapped = []
     parsed = invalid
     if not task.failed then parsed = ParseJson(task.response)
-    if parsed <> invalid and parsed.result <> invalid and parsed.result.addons <> invalid then
+    result = invalid
+    if parsed <> invalid and type(parsed) = "roAssociativeArray" then result = parsed.result
+    addonsArr = invalid
+    if result <> invalid and type(result) = "roAssociativeArray" then addonsArr = result.addons
+    if addonsArr <> invalid and type(addonsArr) = "roArray" then
         seen = {}
-        for each desc in parsed.result.addons
+        for each desc in addonsArr
             addon = Addon_FromDescriptor(desc)
             if addon <> invalid and not seen.DoesExist(addon.baseUrl) then
                 seen[addon.baseUrl] = true
@@ -173,9 +179,21 @@ end sub
 sub handleLibrary(task as object)
     if task.failed then return
     parsed = ParseJson(task.response)
-    if parsed = invalid or parsed.result = invalid then return
-    if type(parsed.result) <> "roArray" then return
-    items = Library_SortByMtimeDesc(parsed.result)
+    if parsed = invalid or type(parsed) <> "roAssociativeArray" then return
+    if parsed.result = invalid or type(parsed.result) <> "roArray" then return
+    ' Keep only well-formed entries, and cap the list BEFORE the O(n^2)
+    ' sort in Library_SortByMtimeDesc: the datastore returns the whole
+    ' library, and sorting thousands of entries on the render thread
+    ' wedged the UI on the first hardware run. The rows below only ever
+    ' show the newest 30 / 100 entries, so 400 is generous headroom.
+    cleaned = []
+    for each rawItem in parsed.result
+        if type(rawItem) = "roAssociativeArray" then
+            cleaned.Push(rawItem)
+            if cleaned.Count() >= 400 then exit for
+        end if
+    end for
+    items = Library_SortByMtimeDesc(cleaned)
     cw = []
     lib = []
     for each item in items
@@ -197,9 +215,11 @@ end sub
 sub handleManifest(job as object, task as object)
     if task.failed then return
     parsed = ParseJson(task.response)
-    if parsed = invalid then return
+    if parsed = invalid or type(parsed) <> "roAssociativeArray" then return
     if parsed.id = invalid or parsed.name = invalid then return
+    if job.addonIndex < 0 or job.addonIndex >= m.addons.Count() then return
     addon = m.addons[job.addonIndex]
+    if type(addon) <> "roAssociativeArray" then return
     addon.manifest = parsed
     addon.name = parsed.name
     m.addons[job.addonIndex] = addon
@@ -214,20 +234,28 @@ end sub
 sub handleCatalog(job as object, task as object)
     if task.failed then return
     parsed = ParseJson(task.response)
-    if parsed = invalid or parsed.metas = invalid then return
+    if parsed = invalid or type(parsed) <> "roAssociativeArray" then return
+    if parsed.metas = invalid or type(parsed.metas) <> "roArray" then return
     if parsed.metas.Count() = 0 then return
+    if job.addonIndex < 0 or job.addonIndex >= m.addons.Count() then return
     addon = m.addons[job.addonIndex]
+    if type(addon) <> "roAssociativeArray" then return
     cat = job.catalog
-    catName = Text_OrEmpty(cat.name)
-    if catName = "" then catName = Text_OrEmpty(cat.id)
+    catName = ""
+    if cat <> invalid and type(cat) = "roAssociativeArray" then
+        catName = Text_OrEmpty(cat.name)
+        if catName = "" then catName = Text_OrEmpty(cat.id)
+    end if
     entries = []
     for each meta in parsed.metas
-        entries.Push({
-            id: Text_OrEmpty(meta.id)
-            type: Text_OrEmpty(meta.type)
-            name: Text_OrEmpty(meta.name)
-            poster: Text_OrEmpty(meta.poster)
-        })
+        if type(meta) = "roAssociativeArray" then
+            entries.Push({
+                id: Text_OrEmpty(meta.id)
+                type: Text_OrEmpty(meta.type)
+                name: Text_OrEmpty(meta.name)
+                poster: Text_OrEmpty(meta.poster)
+            })
+        end if
     end for
     addMetaRow(Text_OrEmpty(addon.name) + " - " + catName, entries)
 end sub

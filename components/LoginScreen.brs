@@ -28,6 +28,7 @@ sub init()
     m.formConfirmBtn = m.top.findNode("formConfirmBtn")
     m.formStatus = m.top.findNode("formStatus")
     m.pollTimer = m.top.findNode("pollTimer")
+    m.navTimer = m.top.findNode("navTimer")
 
     m.newCodeBtn.observeField("buttonSelected", "onNewCode")
     m.emailBtn.observeField("buttonSelected", "onEmailBtn")
@@ -35,10 +36,14 @@ sub init()
     m.logoutBtn.observeField("buttonSelected", "onLogout")
     m.formConfirmBtn.observeField("buttonSelected", "onFormConfirm")
     m.pollTimer.observeField("fire", "onPollTick")
+    m.navTimer.observeField("fire", "onNavTimer")
+    m.qrPoster.observeField("loadStatus", "onQrLoadStatus")
 
     m.task = invalid
     m.taskKind = ""
     m.linkCode = ""
+    m.linkUrl = ""
+    m.qrFellBack = false
     m.polling = false
     m.pollCount = 0
     m.pendingKey = ""
@@ -85,6 +90,8 @@ end sub
 sub startLinkCreate()
     stopPolling()
     m.linkCode = ""
+    m.linkUrl = ""
+    m.qrFellBack = false
     m.codeLabel.text = "Code: ...."
     m.linkStatus.text = "Contacting Stremio Link..."
     startApi("linkCreate", "GET", Link_CreateUrl(), "")
@@ -116,8 +123,8 @@ sub handleLinkCreate(task as object)
     parsed = invalid
     if not task.failed then parsed = ParseJson(task.response)
     result = invalid
-    if parsed <> invalid then result = parsed.result
-    if result = invalid or result.code = invalid then
+    if parsed <> invalid and type(parsed) = "roAssociativeArray" then result = parsed.result
+    if result = invalid or type(result) <> "roAssociativeArray" or result.code = invalid then
         m.linkStatus.text = "Stremio Link did not answer. Check the connection, then choose 'Get a new code'."
         return
     end if
@@ -125,6 +132,8 @@ sub handleLinkCreate(task as object)
     m.codeLabel.text = "Code: " + m.linkCode
     qr = Text_OrEmpty(result.qrcode)
     link = Text_OrEmpty(result.link)
+    m.linkUrl = link
+    m.qrFellBack = false
     if Left(qr, 4) = "http" then
         m.qrPoster.uri = qr
     else if link <> "" then
@@ -137,12 +146,24 @@ sub handleLinkCreate(task as object)
     startPolling()
 end sub
 
+' Stremio's own QR image is primary; if the Poster reports it failed to
+' load, fall back once to rendering the link URL via a QR image service.
+sub onQrLoadStatus()
+    if m.qrPoster.loadStatus <> "failed" then return
+    if m.qrFellBack then return
+    if m.linkUrl = "" then return
+    m.qrFellBack = true
+    m.qrPoster.uri = "https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=8&data=" + Url_Escape(m.linkUrl)
+end sub
+
 sub handleLinkRead(task as object)
     m.pollCount = m.pollCount + 1
     parsed = invalid
     if task.response <> invalid and task.response <> "" then parsed = ParseJson(task.response)
-    if parsed <> invalid and parsed.result <> invalid then
-        authKey = Text_OrEmpty(parsed.result.authKey)
+    result = invalid
+    if parsed <> invalid and type(parsed) = "roAssociativeArray" then result = parsed.result
+    if result <> invalid and type(result) = "roAssociativeArray" then
+        authKey = Text_OrEmpty(result.authKey)
         if authKey <> "" then
             stopPolling()
             m.pendingKey = authKey
@@ -245,8 +266,8 @@ sub handleLogin(task as object)
     parsed = invalid
     if not task.failed then parsed = ParseJson(task.response)
     result = invalid
-    if parsed <> invalid then result = parsed.result
-    if result = invalid or result.authKey = invalid then
+    if parsed <> invalid and type(parsed) = "roAssociativeArray" then result = parsed.result
+    if result = invalid or type(result) <> "roAssociativeArray" or result.authKey = invalid then
         msg = Api_ErrorMessage(parsed)
         if msg = "" then msg = "Sign-in failed. Check the email and password and try again."
         m.formError.text = msg
@@ -260,8 +281,9 @@ sub handleGetUser(task as object)
     parsed = invalid
     if not task.failed then parsed = ParseJson(task.response)
     result = invalid
-    if parsed <> invalid then result = parsed.result
-    if result = invalid or result._id = invalid then
+    if parsed <> invalid and type(parsed) = "roAssociativeArray" then result = parsed.result
+    ' A valid user object carries an _id, an email, or both; accept either.
+    if result = invalid or type(result) <> "roAssociativeArray" or (result._id = invalid and result.email = invalid) then
         m.pendingKey = ""
         msg = Api_ErrorMessage(parsed)
         if msg = "" then msg = "Stremio did not accept that sign-in. Try again."
@@ -281,6 +303,15 @@ sub finishAuth()
     stopPolling()
     m.linkCode = ""
     m.top.authChanged = true
+    ' Defer the navigation: firing goBack from inside the API-completion
+    ' callback stack wedged the render thread on the first hardware run
+    ' (the screen froze with a dead remote right after sign-in). A short
+    ' one-shot timer lets this callback finish before MainScene pops
+    ' back to Home and starts the account sync.
+    m.navTimer.control = "start"
+end sub
+
+sub onNavTimer()
     m.top.goBack = true
 end sub
 

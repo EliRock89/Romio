@@ -60,11 +60,11 @@ end function
 ' A manifest's "resources" array mixes plain strings ("stream") and objects
 ' ({name: "stream", types: [...]}). Handle both shapes.
 function Addon_HasResource(addon as object, resourceName as string) as boolean
-    if addon = invalid then return false
+    if addon = invalid or type(addon) <> "roAssociativeArray" then return false
     manifest = addon.manifest
-    if manifest = invalid then return false
+    if manifest = invalid or type(manifest) <> "roAssociativeArray" then return false
     resources = manifest.resources
-    if resources = invalid then return false
+    if resources = invalid or type(resources) <> "roArray" then return false
     for each res in resources
         t = type(res)
         if t = "String" or t = "roString" then
@@ -78,11 +78,12 @@ end function
 
 function Addon_Catalogs(addon as object) as object
     result = []
-    if addon = invalid or addon.manifest = invalid then return result
+    if addon = invalid or type(addon) <> "roAssociativeArray" then return result
+    if addon.manifest = invalid or type(addon.manifest) <> "roAssociativeArray" then return result
     catalogs = addon.manifest.catalogs
-    if catalogs = invalid then return result
+    if catalogs = invalid or type(catalogs) <> "roArray" then return result
     for each cat in catalogs
-        result.Push(cat)
+        if type(cat) = "roAssociativeArray" then result.Push(cat)
     end for
     return result
 end function
@@ -90,9 +91,10 @@ end function
 ' Catalogs whose manifest extra REQUIRES a search term must not be browsed
 ' on the Home screen (they would return nothing useful without a query).
 function Catalog_IsSearchOnly(cat as object) as boolean
-    if cat = invalid or cat.extra = invalid then return false
+    if cat = invalid or type(cat) <> "roAssociativeArray" or cat.extra = invalid then return false
+    if type(cat.extra) <> "roArray" then return false
     for each ex in cat.extra
-        if ex.name <> invalid and ex.name = "search" then
+        if type(ex) = "roAssociativeArray" and ex.name <> invalid and ex.name = "search" then
             if ex.isRequired <> invalid and ex.isRequired = true then return true
         end if
     end for
@@ -100,9 +102,10 @@ function Catalog_IsSearchOnly(cat as object) as boolean
 end function
 
 function Catalog_SupportsSearch(cat as object) as boolean
-    if cat = invalid or cat.extra = invalid then return false
+    if cat = invalid or type(cat) <> "roAssociativeArray" or cat.extra = invalid then return false
+    if type(cat.extra) <> "roArray" then return false
     for each ex in cat.extra
-        if ex.name <> invalid and ex.name = "search" then return true
+        if type(ex) = "roAssociativeArray" and ex.name <> invalid and ex.name = "search" then return true
     end for
     return false
 end function
@@ -129,7 +132,7 @@ end function
 ' Roku can only play streams that carry a direct URL. Torrent entries
 ' (infoHash / magnet, no url) are NOT playable on Roku.
 function Streams_Playable(stream as object) as boolean
-    if stream = invalid then return false
+    if stream = invalid or type(stream) <> "roAssociativeArray" then return false
     if stream.url <> invalid and stream.url <> "" then return true
     return false
 end function
@@ -277,13 +280,14 @@ end sub
 ' (e.g. Torrentio with its debrid config) is inside transportUrl, so it
 ' flows through untouched.
 function Addon_FromDescriptor(desc as object) as object
-    if desc = invalid then return invalid
+    if desc = invalid or type(desc) <> "roAssociativeArray" then return invalid
     base = Text_Trim(Text_OrEmpty(desc.transportUrl))
     while base <> "" and Right(base, 1) = "/"
         base = Left(base, Len(base) - 1)
     end while
     if base = "" then return invalid
     manifest = desc.manifest
+    if manifest <> invalid and type(manifest) <> "roAssociativeArray" then manifest = invalid
     name = ""
     if manifest <> invalid then name = Text_OrEmpty(manifest.name)
     if name = "" then name = base
@@ -298,7 +302,7 @@ end function
 ' api.strem.io errors arrive as { error: { message, code } } (sometimes a
 ' bare string). Pull the human-readable part out.
 function Api_ErrorMessage(parsed as object) as string
-    if parsed = invalid then return ""
+    if parsed = invalid or type(parsed) <> "roAssociativeArray" then return ""
     err = parsed.error
     if err = invalid then return ""
     t = type(err)
@@ -308,7 +312,7 @@ function Api_ErrorMessage(parsed as object) as string
 end function
 
 function Api_ErrorCode(parsed as object) as integer
-    if parsed = invalid then return 0
+    if parsed = invalid or type(parsed) <> "roAssociativeArray" then return 0
     err = parsed.error
     if err = invalid or type(err) <> "roAssociativeArray" then return 0
     code = err.code
@@ -332,7 +336,7 @@ end function
 ' src/types/library/library_item.rs (is_in_continue_watching):
 ' type != "other" AND (!removed OR temp) AND state.timeOffset > 0.
 function Library_IsContinueWatching(item as object) as boolean
-    if item = invalid then return false
+    if item = invalid or type(item) <> "roAssociativeArray" then return false
     if Text_OrEmpty(item.type) = "other" then return false
     removed = false
     if item.removed <> invalid and item.removed = true then removed = true
@@ -340,26 +344,32 @@ function Library_IsContinueWatching(item as object) as boolean
     if item.temp <> invalid and item.temp = true then temp = true
     if removed and not temp then return false
     state = item.state
-    if state = invalid then return false
+    if state = invalid or type(state) <> "roAssociativeArray" then return false
     return Num_OrZero(state.timeOffset) > 0
 end function
 
 ' The Library proper is everything that has not been removed.
 function Library_IsInLibrary(item as object) as boolean
-    if item = invalid then return false
+    if item = invalid or type(item) <> "roAssociativeArray" then return false
     if item.removed <> invalid and item.removed = true then return false
     return true
 end function
 
 ' Newest first. Library _mtime values are ISO-8601 UTC strings, which
-' sort chronologically as plain strings.
+' sort chronologically as plain strings. This is an O(n^2) bubble sort
+' that runs on the render thread, so callers MUST cap the input first
+' (HomeScreen slices the library to a few hundred entries before
+' calling); entries that are not associative arrays sort as "".
 function Library_SortByMtimeDesc(items as object) as object
+    if items = invalid or type(items) <> "roArray" then return []
     n = items.Count()
     if n < 2 then return items
     for i = 0 to n - 2
         for j = 0 to n - 2 - i
-            a = Text_OrEmpty(items[j]._mtime)
-            b = Text_OrEmpty(items[j + 1]._mtime)
+            a = ""
+            b = ""
+            if type(items[j]) = "roAssociativeArray" then a = Text_OrEmpty(items[j]._mtime)
+            if type(items[j + 1]) = "roAssociativeArray" then b = Text_OrEmpty(items[j + 1]._mtime)
             if a < b then
                 tmp = items[j]
                 items[j] = items[j + 1]

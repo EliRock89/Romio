@@ -14,8 +14,22 @@ account automatically, exactly like the official apps.
 > The channel name lives in exactly one place: the `title=` line of the
 > `manifest` file. Change it there and rebuild the zip to rename the app.
 
-## What it does (v2)
+## What it does (v2.1)
 
+- **Sign-in freeze fixed (v2.1)** — the first hardware run of v2 froze
+  on the account screen right after the phone confirmed sign-in: the
+  remote went dead and the screen never changed. v2.1 hardens that
+  whole path — every account/library/catalog response is type-checked
+  before its fields are read (an unexpected payload shape used to
+  throw inside a UI callback and wedge the screen), the library sort
+  is capped before it runs (it previously sorted the entire account
+  library with an O(n²) sort on the UI thread), navigation back to
+  Home after sign-in is deferred out of the network callback, and the
+  QR poster falls back to a second QR image source if Stremio's own
+  QR image fails to load. Any failure in account sync now lands on a
+  responsive Home screen with the cached/local add-ons. v2.1 is
+  validated statically only (compiler + XML checks); it has not yet
+  been run on a Roku.
 - **Stremio account sign-in** — the **Sign in** button on Home opens the
   account screen, with the same sign-in the official TV apps use:
   **Stremio Link**. The screen shows a QR code and a 4-character code;
@@ -70,7 +84,7 @@ You need a computer or phone on the same Wi-Fi network as the Roku.
    **Home ×3, Up ×2, Right, Left, Right, Left, Right**
    Accept the agreement, set a developer password, and let the Roku
    restart. Note the IP address it shows (for example `192.168.1.50`).
-2. **Download the channel zip** — `IrieStream-v2.0.zip` (see "Building"
+2. **Download the channel zip** — `IrieStream-v2.1.zip` (see "Building"
    below if you want to make it yourself). Do **not** unzip it.
 3. **Open the installer.** In a browser, go to `http://YOUR_ROKU_IP`
    and sign in with the username `rokudev` and the password you chose.
@@ -107,7 +121,7 @@ By hand (used when signed out):
 From the project root:
 
 ```sh
-zip -r IrieStream-v2.0.zip manifest source components images
+zip -r IrieStream-v2.1.zip manifest source components images
 ```
 
 The zip must have `manifest`, `source/`, `components/`, and `images/` at
@@ -123,7 +137,7 @@ npm install brighterscript   # dev-only, not shipped in the zip
 npx bsc                      # parse + validate + transpile check
 ```
 
-v2 passes `brighterscript` with zero errors, and every
+v2.1 passes `brighterscript` with zero errors, and every
 `components/*.xml` passes an XML well-formedness check. The Stremio Link
 endpoints used by the account screen were additionally verified live
 against link.stremio.com during development (create + pending-read
@@ -143,7 +157,7 @@ PNG/JPG at the same sizes and filenames:
 | `images/splash_hd.jpg` | 1280 × 720 |
 | `images/splash_sd.jpg` | 720 × 480 |
 
-## Deliberately not in v2
+## Deliberately not in v2.1
 
 - No torrent/magnet playback (impossible on Roku — see above).
 - The account library is **read-only**: Continue Watching / Library are
